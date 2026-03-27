@@ -4,7 +4,6 @@ function App() {
   const TARGET_CLICKS = 15;
   const TOTAL_TIME = 10;
 
-  // Define all fruits
   const FRUITS = [
     { type: "apple", img: "/Apple.png" },
     { type: "banana", img: "/Banana.png" },
@@ -18,17 +17,17 @@ function App() {
   const [gameOver, setGameOver] = useState(false);
   const [gameResult, setGameResult] = useState("");
   const [fruits, setFruits] = useState([]);
+  const [isRunning, setIsRunning] = useState(false);
 
-  const timeRef = useRef(TOTAL_TIME);
   const intervalRef = useRef(null);
 
-  // Initialize fruits positions (use % for both top and left)
+  // Initialize fruits
   useEffect(() => {
     const initialFruits = FRUITS.map((fruit, index) => ({
       id: index,
       type: fruit.type,
       img: fruit.img,
-      top: Math.random() * 85 + "%", // stay inside container
+      top: Math.random() * 85 + "%",
       left: Math.random() * 85 + "%",
     }));
     setFruits(initialFruits);
@@ -36,26 +35,28 @@ function App() {
 
   // Timer
   useEffect(() => {
-    if (gameOver) return;
+    if (!isRunning || gameOver) return;
 
     intervalRef.current = setInterval(() => {
-      timeRef.current -= 1;
-      setTimeLeft(timeRef.current);
-
-      if (timeRef.current <= 0) {
-        clearInterval(intervalRef.current);
-        setGameOver(true);
-        setGameResult(score >= TARGET_CLICKS ? "You Win! 🎉" : "Time's Up! You Lose 😢");
-      }
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(intervalRef.current);
+          setGameOver(true);
+          setIsRunning(false);
+          setGameResult(score >= TARGET_CLICKS ? "You Win! 🎉" : "Time's Up! You Lose 😢");
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     return () => clearInterval(intervalRef.current);
-  }, [gameOver]);
+  }, [isRunning, gameOver]);
 
-  // Move all fruits to random positions
+  // Move fruits
   const moveAllFruits = () => {
-    setFruits(prevFruits =>
-      prevFruits.map(fruit => ({
+    setFruits(prev =>
+      prev.map(fruit => ({
         ...fruit,
         top: Math.random() * 85 + "%",
         left: Math.random() * 85 + "%",
@@ -63,17 +64,21 @@ function App() {
     );
   };
 
+  // Click handler
   const handleClick = (fruit) => {
-    if (gameOver) return;
+    if (!isRunning || gameOver) return;
 
     if (fruit.type === "apple") {
       setScore(prev => {
         const newScore = prev + 1;
+
         if (newScore >= TARGET_CLICKS) {
           setGameOver(true);
           setGameResult("You Win! 🎉");
+          setIsRunning(false);
           clearInterval(intervalRef.current);
         }
+
         return newScore;
       });
     }
@@ -81,12 +86,14 @@ function App() {
     moveAllFruits();
   };
 
+  // Restart
   const restartGame = () => {
     setScore(0);
     setTimeLeft(TOTAL_TIME);
-    timeRef.current = TOTAL_TIME;
     setGameOver(false);
     setGameResult("");
+    setIsRunning(false);
+    clearInterval(intervalRef.current);
 
     const newFruits = FRUITS.map((fruit, index) => ({
       id: index,
@@ -96,7 +103,17 @@ function App() {
       left: Math.random() * 85 + "%",
     }));
     setFruits(newFruits);
-    clearInterval(intervalRef.current);
+  };
+
+  const btnStyle = {
+    padding: "10px 20px",
+    fontSize: "16px",
+    cursor: "pointer",
+    borderRadius: "10px",
+    backgroundColor: "#4CAF50",
+    border: "none",
+    color: "#fff",
+    margin: "5px",
   };
 
   return (
@@ -104,8 +121,6 @@ function App() {
       style={{
         textAlign: "center",
         fontFamily: "Arial",
-        margin: 0,
-        padding: 0,
         minHeight: "100vh",
         backgroundImage: "url('/Background.jpg')",
         backgroundSize: "cover",
@@ -113,15 +128,35 @@ function App() {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        justifyContent: "flex-start",
         paddingTop: "30px",
         color: "#fff",
         textShadow: "2px 2px 4px #000",
       }}
     >
-      <h1 style={{ fontSize: "2.5rem", marginBottom: "10px" }}>Catch the Apple 🍎</h1>
-      <p style={{ fontSize: "1.2rem" }}>Time Left: {timeLeft}s</p>
-      <p style={{ fontSize: "1.2rem" }}>Score: {score} / {TARGET_CLICKS}</p>
+      <h1>Catch the Apple 🍎</h1>
+      <p>Time Left: {timeLeft}s</p>
+      <p>Score: {score} / {TARGET_CLICKS}</p>
+
+      {/* Buttons */}
+      <div>
+        {!isRunning && !gameOver && timeLeft === TOTAL_TIME && (
+          <button onClick={() => setIsRunning(true)} style={btnStyle}>
+            Start
+          </button>
+        )}
+
+        {isRunning && (
+          <button onClick={() => setIsRunning(false)} style={btnStyle}>
+            Pause
+          </button>
+        )}
+
+        {!isRunning && timeLeft < TOTAL_TIME && !gameOver && (
+          <button onClick={() => setIsRunning(true)} style={btnStyle}>
+            Resume
+          </button>
+        )}
+      </div>
 
       {!gameOver ? (
         <div
@@ -130,10 +165,9 @@ function App() {
             width: "90%",
             maxWidth: "900px",
             height: "60vh",
-            margin: "20px auto",
+            marginTop: "20px",
             border: "2px solid #fff",
             borderRadius: "15px",
-            backgroundColor: "rgba(0,0,0,0.3)",
             overflow: "hidden",
             backgroundImage: "url('/Background-1.jpg')",
             backgroundSize: "cover",
@@ -148,34 +182,21 @@ function App() {
               onClick={() => handleClick(fruit)}
               style={{
                 position: "absolute",
-                width: "30%", // scale relative to container
+                width: "12%",
+                maxWidth: "70px",
                 height: "auto",
-                maxWidth: "60px",
                 cursor: "pointer",
                 top: fruit.top,
                 left: fruit.left,
-                transition: "top 0.05s, left 0.05s",
+                transition: "top 0.15s, left 0.15s",
               }}
             />
           ))}
         </div>
       ) : (
         <>
-          <h2 style={{ fontSize: "2rem" }}>{gameResult}</h2>
-          <button
-            onClick={restartGame}
-            style={{
-              padding: "10px 20px",
-              fontSize: "16px",
-              cursor: "pointer",
-              borderRadius: "10px",
-              backgroundColor: "#ff4d4d",
-              border: "none",
-              color: "#fff",
-              boxShadow: "2px 2px 5px rgba(0,0,0,0.3)",
-              marginTop: "20px",
-            }}
-          >
+          <h2>{gameResult}</h2>
+          <button onClick={restartGame} style={btnStyle}>
             Restart
           </button>
         </>

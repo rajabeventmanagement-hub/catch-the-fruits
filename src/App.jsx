@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 
 function App() {
   const TARGET_CLICKS = 15;
-  const TOTAL_TIME = 12;
+  const TOTAL_TIME = 11;
 
   const FRUITS = [
     { type: "apple", img: "/Apple.png" },
